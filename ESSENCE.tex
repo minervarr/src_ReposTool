@@ -1,0 +1,23 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{ReposTool --- essence}\author{src\_ReposTool}\date{2026-12-26}
+\begin{document}\maketitle
+\section*{What it is}
+\code{repos.py} (one Python 3 file, standard library only, about 320 lines) creates GitHub repositories and changes their visibility from a JSON manifest. Commands: \code{whoami}, \code{export}, \code{plan MANIFEST} (dry run, the default) and \code{apply MANIFEST} (needs \code{--yes}; making a repository public also needs \code{--allow-public}). It never runs git, never deletes a repository (there is no delete code) and never prints the token (\code{GITHUB\_TOKEN} or \code{\~{}/.config/minervarr/github\_token}, mode 600).
+
+\section*{Decision: the boundary is the whole program}
+The file has a small API layer (\code{call}, \code{list\_remote}, \code{make\_plan}, \code{run\_action}) and a command-line layer (\code{cmd\_*}, \code{main}). I examined whether the first could be separated as a reusable core. It cannot, usefully: no larger project embeds a GitHub-administration library (this project exists to administer the author's own repositories, not to teach a device, format or protocol to be embedded), the API layer is about 150 lines tied to the manifest format and to the safety rules (dry run, no delete, scrub the token), and splitting it would mean editing working, tested code to serve no consumer. The program IS a developer front end, so it stays whole in \code{src\_} (emptying \code{src\_} would be destructive and nothing else would hold it). Everything that is not the program is outside: the test (\code{test\_ReposTool/probar\_repos.py}, 26 checks against a fake GitHub on localhost), the manual and the user manifest (\code{doc\_ReposTool}).
+
+\section*{What is inside}
+\code{repos.py} and \code{LICENSE} (AGPL-3.0). Nothing else: no packaging, scripts, caches or tests.
+
+\section*{What each platform must provide}
+Nothing: pure Python 3.10+, no platform glue, no platform repo (a developer tool is never a public application).
+
+\section*{How to embed it}
+Copy \code{repos.py} or run it directly: \code{python3 repos.py plan repos.json}. The environment variables \code{GITHUB\_API} (a fake server in tests) and \code{REPOS\_CREATE\_PAUSE} (seconds between creations, default 20) change its behaviour.
+
+\section*{Proposal for the author}
+Python is outside the C++ goal. A C++ port would be small: HTTPS client (libcurl or the platform's), a JSON parser (nlohmann/json is already used by other repos), the same four commands, same safety rules; the 26-check test could be kept as the black-box conformance suite (it only drives the command line against a localhost fake). Suggested only if the author wants the tool in a single native binary; until then Python is the safest choice (no dependencies).
+\end{document}
